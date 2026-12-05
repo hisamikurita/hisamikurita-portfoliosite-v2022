@@ -200,7 +200,7 @@ export default {
           duration: this.scrollDuartion,
           ease: this.$EASING.transform,
           onUpdate: () => {
-            this.$asscroll.scrollTo(this.scroll.value)
+            this.scrollPageTo(this.scroll.value)
           },
           onComplete: () => {
             // タッチデバイスの時、背景固定
@@ -289,14 +289,14 @@ export default {
         duration: this.scrollDuartion,
         ease: this.$EASING.transform,
         onUpdate: () => {
-          this.$asscroll.scrollTo(this.scroll.value)
+          this.scrollPageTo(this.scroll.value)
           // イージングの終わりは動きがほとんどなく、見た目にはもう止まっているので、
           // 残りが1px未満になったらその場で終わらせて、すぐにスクロールできるようにする
           // (以前はアニメーションの終わりからさらに0.2s待っていて、コンテンツが止まって見えてからもスクロールできない時間が長かった)
           if (Math.abs(target - this.scroll.value) < 1) {
             this.pickupToTopLeaveScrollAnimation.kill()
             this.scroll.value = target
-            this.$asscroll.scrollTo(target)
+            this.scrollPageTo(target)
             release()
           }
         },
@@ -360,7 +360,7 @@ export default {
           duration: this.scrollDuartion,
           ease: this.$EASING.transform,
           onUpdate: () => {
-            this.$asscroll.scrollTo(this.scroll.value)
+            this.scrollPageTo(this.scroll.value)
           },
           onComplete: () => {
             // タッチデバイスの時、背景固定
@@ -439,14 +439,14 @@ export default {
         duration: this.scrollDuartion,
         ease: this.$EASING.transform,
         onUpdate: () => {
-          this.$asscroll.scrollTo(this.scroll.value)
+          this.scrollPageTo(this.scroll.value)
           // イージングの終わりは動きがほとんどなく、見た目にはもう止まっているので、
           // 残りが1px未満になったらその場で終わらせて、すぐにスクロールできるようにする
           // (以前はアニメーションの終わりからさらに0.2s待っていて、コンテンツが止まって見えてからもスクロールできない時間が長かった)
           if (Math.abs(target - this.scroll.value) < 1) {
             this.pickupToBottomLeaveScrollAnimation.kill()
             this.scroll.value = target
-            this.$asscroll.scrollTo(target)
+            this.scrollPageTo(target)
             release()
           }
         },
@@ -630,7 +630,7 @@ export default {
     setPos() {
       const pickupPos = this.$refs.Pickup.offsetTop
       this.scroll.value = pickupPos
-      this.$asscroll.scrollTo(this.scroll.value)
+      this.scrollPageTo(this.scroll.value)
     },
 
     /**
@@ -652,12 +652,24 @@ export default {
       // リサイズした時に位置を更新する
       // const pickupPos = this.$refs.Pickup.offsetTop
       // this.scroll.value = pickupPos
-      // this.$asscroll.scrollTo(this.scroll.value)
+      // this.scrollPageTo(this.scroll.value)
       // 背景固定の位置も更新
       // if (this.$SITECONFIG.isTouch)
       //   this.$backfaceScroll(false, this.scroll.value, 0)
 
       // if (this.$SITECONFIG.isTouch) this.$store.commit('indexPickup/setPickupPos', pickupPos)
+    },
+
+    /**
+     * ページをスクロールさせる
+     * タッチ端末(ネイティブスクロール)では、asscrollを止めている間はcurrentPosが更新されず、ピックアップに入る前の値のまま残る
+     * 出た後の最初のスクロールで一気に1000px近く進んだことになり、currentPosを使うループテキストなどが急に速く流れてしまうため、
+     * スクロールさせた位置にcurrentPosも合わせておく
+     */
+    scrollPageTo(value) {
+      this.$asscroll.scrollTo(value)
+      const controller = this.$asscroll.controller
+      if (controller.nativeScroll) controller.currentPos = controller.targetPos
     },
 
     /**
