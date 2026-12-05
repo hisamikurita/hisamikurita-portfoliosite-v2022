@@ -52,9 +52,8 @@ export default {
   watch: {
     openningEnd() {
       setTimeout(() => {
-        // スクロール可能にする
-        if (this.$SITECONFIG.isTouch) this.$backfaceScroll(true)
-        this.$asscroll.enable({ reset: true })
+        // スクロール可能にする(メニューが開いている時はメニューのスクロール固定を保つ)
+        this.$enablePageScroll()
       }, 1200)
     },
     imageLoaded() {
@@ -63,9 +62,8 @@ export default {
         if (!this.openningEnd) return
 
         this.$store.commit('mouse/loadend')
-        // スクロール可能にする
-        if (this.$SITECONFIG.isTouch) this.$backfaceScroll(true)
-        this.$asscroll.enable({ reset: true })
+        // スクロール可能にする(メニューが開いている時はメニューのスクロール固定を保つ)
+        this.$enablePageScroll()
       }
     },
   },
