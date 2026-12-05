@@ -115,6 +115,11 @@ export default {
       })
     },
     hambergerMenuState: function () {
+      // 前回の開閉で予約した処理を取り消す
+      // 閉じた時の後片付け(0.6s後にメニューの中身を隠す)が、連打で開き直した後に走ると、
+      // メニューは開いているのに中身が表示されなくなる
+      if (this.menuTimer) clearTimeout(this.menuTimer)
+
       /**
        * ハンバガーメニューが開いた時
        */
@@ -191,7 +196,7 @@ export default {
           /**
            * text
            */
-          setTimeout(() => {
+          this.menuTimer = setTimeout(() => {
             this.isTextSegmentState = 'center'
             this.itemLinkCenter = this.$gsap.to(this.$refs.HambergerMenuItemWrapper, {
               duration: this.$SITECONFIG.baseDuration,
@@ -263,7 +268,7 @@ export default {
           /**
            * text
            */
-          setTimeout(() => {
+          this.menuTimer = setTimeout(() => {
             this.isTextSegmentState = 'center'
             this.itemLinkCenter = this.$gsap.to(this.$refs.HambergerMenuItemWrapper, {
               duration: this.$SITECONFIG.baseDuration,
@@ -348,7 +353,7 @@ export default {
           /**
            * init
            */
-          setTimeout(() => {
+          this.menuTimer = setTimeout(() => {
             this.$refs.HambergerMenuContents.scrollTo(0, 0)
             this.isTextSegmentState = 'init'
             this.$gsap.set(this.$refs.HambergerMenuContents, {
@@ -415,7 +420,7 @@ export default {
           /**
            * init
            */
-          setTimeout(() => {
+          this.menuTimer = setTimeout(() => {
             this.$refs.HambergerMenuContents.scrollTo(0, 0)
             this.isTextSegmentState = 'init'
             this.$gsap.set(this.$refs.HambergerMenuContents, {

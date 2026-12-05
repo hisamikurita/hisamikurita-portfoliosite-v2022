@@ -179,6 +179,9 @@ export default {
      * ハンバーガーメニュー
      */
     hambergerMenuState: function () {
+      // 開いた時に予約したスクロールの固定が、すぐ閉じた後に走らないようにする
+      if (this.backfaceScrollTimer) clearTimeout(this.backfaceScrollTimer)
+
       // ハンバガーメニューが開いた時
       if (this.hambergerMenuState) {
         this.$preDefaultEvent(false)
@@ -196,7 +199,7 @@ export default {
 
         if (this.$SITECONFIG.isTouch) {
           // スクロール無効
-          setTimeout(() => {
+          this.backfaceScrollTimer = setTimeout(() => {
             this.$backfaceScroll(false)
           }, 300)
         } else if (this.$SITECONFIG.isNoTouch) {
