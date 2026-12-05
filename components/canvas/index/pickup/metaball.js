@@ -97,6 +97,8 @@ export default class Particle {
     this.setCenterAnimations = [];
     // 各シーンで動かしているGSAPを格納しておく空配列②
     this.setNextPageAnimations = [];
+    // 各シーンで動かしているGSAPを格納しておく空配列③
+    this.setShrinkAnimations = [];
 
     this.metaballDeviceDiffuseRatio = this.config.isPc ? 0.50 : 0.70;
 
@@ -251,6 +253,7 @@ export default class Particle {
       // 他のアニメーションを消しておく
       if (this.setCenterAnimations[i]) this.setCenterAnimations[i].kill();
     }
+    this.setShrinkAnimations = [];
 
     for (let i = 0; i < this.numMetaballs - 1.0; i++) {
       const x = {
@@ -263,7 +266,7 @@ export default class Particle {
         value: this.mesh.material.uniforms.u_metaballsRadius.value[i]
       }
 
-      gsap.to(x, {
+      this.setShrinkAnimations.push(gsap.to(x, {
         duration: this.setMetaballDuration(i, 0.3),
         delay: this.setMetaballDelay(i),
         ease: this.config.transform,
@@ -271,9 +274,9 @@ export default class Particle {
         onUpdate: () => {
           this.mesh.material.uniforms.u_metaballsPos.value[i * 2.0] = x.value
         }
-      })
+      }))
 
-      gsap.to(y, {
+      this.setShrinkAnimations.push(gsap.to(y, {
         duration: this.setMetaballDuration(i, 0.3),
         delay: this.setMetaballDelay(i),
         ease: this.config.transform,
@@ -281,9 +284,9 @@ export default class Particle {
         onUpdate: () => {
           this.mesh.material.uniforms.u_metaballsPos.value[i * 2.0 - 1.0] = y.value
         }
-      })
+      }))
 
-      gsap.to(r, {
+      this.setShrinkAnimations.push(gsap.to(r, {
         duration: this.setMetaballDuration(i, 0.6),
         delay: 0.2,
         ease: this.config.transform,
@@ -291,7 +294,7 @@ export default class Particle {
         onUpdate: () => {
           this.mesh.material.uniforms.u_metaballsRadius.value[i] = r.value
         }
-      })
+      }))
     }
 
     // mouse
@@ -352,10 +355,14 @@ export default class Particle {
   }
 
   delete() {
-    for (let i = 0; i < this.numMetaballs; i++) {
-      // 他のアニメーションを消しておく
-      if (this.setNextPageAnimations[i]) this.setNextPageAnimations[i].kill()
+    // 半径を広げるアニメーションが残っていると、消した後に半径が戻って描かれてしまうので全て止める
+    const animations = [...this.setNextPageAnimations, ...this.setCenterAnimations, ...this.setShrinkAnimations, this.mouseAnimation]
+    for (let i = 0; i < animations.length; i++) {
+      if (animations[i]) animations[i].kill()
+    }
+    this.setShrinkAnimations = [];
 
+    for (let i = 0; i < this.numMetaballs; i++) {
       this.mesh.material.uniforms.u_metaballsRadius.value[i] = 0
     }
   }
