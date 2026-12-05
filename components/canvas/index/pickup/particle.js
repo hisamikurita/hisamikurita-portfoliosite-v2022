@@ -529,8 +529,15 @@ export default class Particle {
    * delete Canvasをクリアする
    */
   delete() {
+    // 動いているアニメーションを止める
+    // 止めないと、低スペック端末でアニメーションが遅れている時に、消した直後のフレームでclipRが戻って描かれ、
+    // 描画ループが止まってそのまま画面に残ってしまう
+    gsap.killTweensOf(this.particles);
+
     for (let i = 0; i < this.particles.length; i++) {
       this.particles[i].clipR = 0;
+      // setNextPageStartのonCompleteで戻している値。アニメーションを止めると戻らないのでここで戻す
+      this.particles[i].pageTransitionSpeed = 1.0;
     }
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height)
   }

@@ -254,27 +254,35 @@ export default {
      * ピックアップ管理
      */
     indexPickupIsAnimation: function () {
-      const index = this.pickupCurrentNumber - 1.0
+      // 前の切り替えで予約した描画ループの追加が、後から走らないようにする
+      if (this.pickupRafTimer) clearTimeout(this.pickupRafTimer)
 
       // current
       if (this.indexPickupIsAnimation) {
-        setTimeout(() => {
+        this.pickupRafTimer = setTimeout(() => {
           this.$gsap.ticker.add(this.pRaf)
           this.$gsap.ticker.add(this.mRaf)
         }, 50) // メタボールの描画が残っている時があるので処理を0.05s遅らせる
       }
       // no current
       else {
+        // 描画ループを先に止め、消した後のフレームで描き直されないようにする
+        this.$gsap.ticker.remove(this.pRaf)
+        this.$gsap.ticker.remove(this.mRaf)
+
+        // パーティクルはdeleteでcanvasをクリアする
         if (this.particle) this.particle.delete()
-        if (this.meshList[index]) this.meshList[index].delete()
+        // 縮小中のメタボールが残らないよう、表示中のもの以外も全て消す
+        for (let i = 0; i < this.meshList.length; i++) {
+          this.meshList[i].delete()
+        }
+        // 半径を0にした状態を1度描いて、WebGLのcanvasを空にする
+        // (以前は0.05s後に描画ループを止めていたが、低スペック端末では0.05sの間に1フレームも描かれず、メタボールが残ることがあった)
+        this.mRaf()
+
         window.removeEventListener('mousemove', this.m1Mouse)
         window.removeEventListener('mousemove', this.m2Mouse)
         window.removeEventListener('mousemove', this.m3Mouse)
-
-        setTimeout(() => {
-          this.$gsap.ticker.remove(this.pRaf)
-          this.$gsap.ticker.remove(this.mRaf)
-        }, 50) // メタボールの描画が残っている時があるので処理を0.05s遅らせる
       }
     },
     /**
@@ -443,6 +451,8 @@ export default {
     this.$gsap.ticker.add(this.pRaf)
     this.$gsap.ticker.add(this.mRaf)
     setTimeout(() => {
+      // 1秒以内にピックアップに入っていた時は、描画ループを止めない
+      if (this.indexPickupIsAnimation) return
       this.$gsap.ticker.remove(this.pRaf)
       this.$gsap.ticker.remove(this.mRaf)
     }, 1000)
