@@ -35,8 +35,8 @@ export default {
     // 画像アニメーション PCの場合有効
     if (this.$SITECONFIG.isPc) {
       this.$nextTick(() => {
-        setTimeout(() => {
-          this.observer = this.$refs.ContentsImgWrapper
+        this.observeTimer = setTimeout(() => {
+          this.observer = this.$refs.ContentsImgWrapper || []
           this.iObserver = new IntersectionObserver(
             (entries) => {
               entries.forEach((entry) => {
@@ -70,7 +70,9 @@ export default {
     }
   },
   beforeDestroy() {
-    if (this.$SITECONFIG.isPc) {
+    // 表示してすぐ別のページに移った時、監視を始める前に離れることがあるので、予約を取り消す
+    if (this.observeTimer) clearTimeout(this.observeTimer)
+    if (this.$SITECONFIG.isPc && this.iObserver && this.observer) {
       for (let i = 0; i < this.observer.length; i++) {
         this.iObserver.unobserve(this.observer[i]) // リセット
       }
