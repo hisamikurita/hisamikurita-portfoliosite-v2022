@@ -43,18 +43,16 @@ export default {
   watch: {
     openningEnd() {
       setTimeout(() => {
-        // スクロール可能にする
-        if (this.$SITECONFIG.isTouch) this.$backfaceScroll(true)
-        this.$asscroll.enable({ reset: true })
+        // スクロール可能にする(メニューが開いている時はメニューのスクロール固定を保つ)
+        this.$enablePageScroll()
       }, 1200)
     },
     imageLoaded() {
       if (this.imageLoaded) {
         if (!this.openningEnd) return // アクセス時はopenningEndが発火するので、処理を返す
 
-        // スクロール可能にする
-        if (this.$SITECONFIG.isTouch) this.$backfaceScroll(true)
-        this.$asscroll.enable({ reset: true })
+        // スクロール可能にする(メニューが開いている時はメニューのスクロール固定を保つ)
+        this.$enablePageScroll()
       }
     },
   },
