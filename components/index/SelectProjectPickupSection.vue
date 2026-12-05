@@ -126,11 +126,24 @@ export default {
     this.$store.commit('indexPickup/setCurrentNumber', 1.0)
 
     setTimeout(() => {
+      if (this.isDestroyed) return
       this.$gsap.ticker.add(this.pickupToTopEnterScroll)
     }, 100)
   },
 
   beforeDestroy() {
+    // 遷移した後に、動いていたスクロールのアニメーションや予約していた処理が走らないようにする
+    // (走ると、ピックアップに入ったことになってパーティクルの描画が再開し、遷移先のページに残ってしまう)
+    this.isDestroyed = true
+    const scrollAnimations = [this.pickupToTopEnterScrollAnimation, this.pickupToTopLeaveScrollAnimation, this.pickupToBottomEnterScrollAnimation, this.pickupToBottomLeaveScrollAnimation]
+    scrollAnimations.forEach((animation) => {
+      if (animation) animation.kill()
+    })
+    if (this.clear) clearTimeout(this.clear)
+    // ピックアップの作品ページへの遷移以外(メニューやブラウザの戻るなど)では、パーティクルとメタボールをここで消す
+    // 作品ページへの遷移の時は、遷移のアニメーションに使うので作品ページ側で消す
+    if (!this.$store.getters['indexPickup/transition']) this.$store.commit('indexPickup/sceneAnimationState', false)
+
     this.$store.commit('hambergerMenu/pickupClose')
     this.$store.commit('indexPickup/leave')
     this.$store.commit('indexPickup/setProjectAnimationState', 'end')
@@ -249,31 +262,45 @@ export default {
       const pickupTopPos = pickupPos - window.innerHeight
 
       // スクロール処理
+      const target = pickupTopPos - this.scrollBuffer // 領域判定がシビアなので離れる時にバッファーを設けてスクロールさせる
+      // スクロールの固定を解く。スクロールが目的の位置に着いた時に1度だけ呼ぶ
+      let isReleased = false
+      const release = () => {
+        if (isReleased || this.isDestroyed) return
+        isReleased = true
+        // タッチ端末のスクロールを戻す
+        this.unlockTouchScroll()
+        // 慣性スクロール有効
+        this.$asscroll.enable()
+        setTimeout(() => {
+          // ハンバーガーメニューを操作可能にする
+          this.$store.commit('hambergerMenu/enable')
+        }, 500)
+        // 上から侵入する監視を加える
+        this.$gsap.ticker.add(this.pickupToTopEnterScroll)
+        // デフォルトのイベントを戻す
+        this.resetDefaultPreEvent()
+        // ピックアップを出たことを知らせる
+        this.$store.commit('indexPickup/sceneAnimationState', false)
+      }
+
       this.pickupToTopLeaveScrollAnimation = this.$gsap.to(this.scroll, {
-        value: pickupTopPos - this.scrollBuffer, // 領域判定がシビアなので離れる時にバッファーを設けてスクロールさせる
+        value: target,
         duration: this.scrollDuartion,
         ease: this.$EASING.transform,
         onUpdate: () => {
           this.$asscroll.scrollTo(this.scroll.value)
+          // イージングの終わりは動きがほとんどなく、見た目にはもう止まっているので、
+          // 残りが1px未満になったらその場で終わらせて、すぐにスクロールできるようにする
+          // (以前はアニメーションの終わりからさらに0.2s待っていて、コンテンツが止まって見えてからもスクロールできない時間が長かった)
+          if (Math.abs(target - this.scroll.value) < 1) {
+            this.pickupToTopLeaveScrollAnimation.kill()
+            this.scroll.value = target
+            this.$asscroll.scrollTo(target)
+            release()
+          }
         },
-        onComplete: () => {
-          setTimeout(() => {
-            // タッチ端末のスクロールを戻す
-            this.unlockTouchScroll()
-            // 慣性スクロール有効
-            this.$asscroll.enable()
-            setTimeout(() => {
-              // ハンバーガーメニューを操作可能にする
-              this.$store.commit('hambergerMenu/enable')
-            }, 500)
-            // 上から侵入する監視を加える
-            this.$gsap.ticker.add(this.pickupToTopEnterScroll)
-            // デフォルトのイベントを戻す
-            this.resetDefaultPreEvent()
-            // ピックアップを出たことを知らせる
-            this.$store.commit('indexPickup/sceneAnimationState', false)
-          }, 200)
-        },
+        onComplete: release,
       })
 
       // 侵入した時の最初のサークルアニメーション
@@ -389,29 +416,43 @@ export default {
       const pickupBottomPos = pickupPos + window.innerHeight
 
       // スクロール処理
+      const target = pickupBottomPos + this.scrollBuffer // 領域判定がシビアなので離れる時にバッファーを設けてスクロールさせる
+      // スクロールの固定を解く。スクロールが目的の位置に着いた時に1度だけ呼ぶ
+      let isReleased = false
+      const release = () => {
+        if (isReleased || this.isDestroyed) return
+        isReleased = true
+        // タッチ端末のスクロールを戻す
+        this.unlockTouchScroll()
+        // 慣性スクロール有効
+        this.$asscroll.enable()
+        // 下から侵入する監視を加える
+        this.$gsap.ticker.add(this.pickupToBottomEnterScroll)
+        // デフォルトのイベントを戻す
+        this.resetDefaultPreEvent()
+        // ハンバーガーメニューを操作可能にする
+        this.$store.commit('hambergerMenu/enable')
+        // ピックアップを出たことを知らせる
+        this.$store.commit('indexPickup/sceneAnimationState', false)
+      }
+
       this.pickupToBottomLeaveScrollAnimation = this.$gsap.to(this.scroll, {
-        value: pickupBottomPos + this.scrollBuffer, // 領域判定がシビアなので離れる時にバッファーを設けてスクロールさせる
+        value: target,
         duration: this.scrollDuartion,
         ease: this.$EASING.transform,
         onUpdate: () => {
           this.$asscroll.scrollTo(this.scroll.value)
+          // イージングの終わりは動きがほとんどなく、見た目にはもう止まっているので、
+          // 残りが1px未満になったらその場で終わらせて、すぐにスクロールできるようにする
+          // (以前はアニメーションの終わりからさらに0.2s待っていて、コンテンツが止まって見えてからもスクロールできない時間が長かった)
+          if (Math.abs(target - this.scroll.value) < 1) {
+            this.pickupToBottomLeaveScrollAnimation.kill()
+            this.scroll.value = target
+            this.$asscroll.scrollTo(target)
+            release()
+          }
         },
-        onComplete: () => {
-          setTimeout(() => {
-            // タッチ端末のスクロールを戻す
-            this.unlockTouchScroll()
-            // 慣性スクロール有効
-            this.$asscroll.enable()
-            // 下から侵入する監視を加える
-            this.$gsap.ticker.add(this.pickupToBottomEnterScroll)
-            // デフォルトのイベントを戻す
-            this.resetDefaultPreEvent()
-            // ハンバーガーメニューを操作可能にする
-            this.$store.commit('hambergerMenu/enable')
-            // ピックアップを出たことを知らせる
-            this.$store.commit('indexPickup/sceneAnimationState', false)
-          }, 200)
-        },
+        onComplete: release,
       })
     },
 
@@ -451,6 +492,7 @@ export default {
           this.isTextSegmentState[3] = 'top'
 
           setTimeout(() => {
+            if (this.isDestroyed) return
             // プロジェクトセクションにアニメーションが開始することを知らせる
             this.$store.commit('indexPickup/setProjectAnimationState', 'start')
             // ピックアップセクションの下に離れる時のmメソッド実行
