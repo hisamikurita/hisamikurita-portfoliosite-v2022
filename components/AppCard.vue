@@ -15,7 +15,7 @@
       <CardProject v-else-if="componentName === 'project'" :id="id" :type="type" :index="index" :name="name" :title="title" :desc="desc" :state="state" />
       <CardContact v-else-if="componentName === 'contact'" :name="name" :title="title" :info="info" :state="state" />
       <CardCompany v-else-if="componentName === 'company'" :name="name" :title="title" :subtitle="subtitle" :link="link" :desc="desc" :state="state" />
-      <CardWorks v-else-if="componentName === 'works'" :shadow-color="shadowColor" :external-link="externalLink" :state="state" />
+      <CardWorks v-else-if="componentName === 'works'" :shadow-color="shadowColor" :external-link="externalLink" :site-closed="siteClosed" :state="state" />
     </div>
     <!-- intersectionObserverで監視する用の空dom -->
     <div ref="observer" class="app-card-observer"></div>
@@ -85,6 +85,11 @@ export default {
     externalLink: {
       type: String,
       default: null,
+    },
+    // サイトの公開が終わっているか(works のカードで VISIT SITE を押せないようにする)
+    siteClosed: {
+      type: Boolean,
+      default: false,
     },
     desc: {
       type: [Array, String],
