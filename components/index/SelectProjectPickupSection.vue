@@ -143,6 +143,8 @@ export default {
     // ピックアップの作品ページへの遷移以外(メニューやブラウザの戻るなど)では、パーティクルとメタボールをここで消す
     // 作品ページへの遷移の時は、遷移のアニメーションに使うので作品ページ側で消す
     if (!this.$store.getters['indexPickup/transition']) this.$store.commit('indexPickup/sceneAnimationState', false)
+    // ピックアップに入る/出る途中で離れた時、メニューを操作不能にしたままにならないようにする
+    this.enableMenu()
 
     this.$store.commit('hambergerMenu/pickupClose')
     this.$store.commit('indexPickup/leave')
@@ -186,7 +188,7 @@ export default {
         // ホイールイベント不可、デフォルトの操作不可時間より長くしておく
         this.disable(1700)
         // 既存の処理とバッティングするので、ハンバーガーメニューを操作不能にしておく
-        this.$store.commit('hambergerMenu/disable')
+        this.disableMenu()
         // ピックアップに入ったことを知らせる
         this.$store.commit('indexPickup/enter')
         this.$store.commit('indexPickup/sceneAnimationState', true)
@@ -198,7 +200,7 @@ export default {
           duration: this.scrollDuartion,
           ease: this.$EASING.transform,
           onUpdate: () => {
-            this.$asscroll.scrollTo(this.scroll.value)
+            this.scrollPageTo(this.scroll.value)
           },
           onComplete: () => {
             // タッチデバイスの時、背景固定
@@ -211,7 +213,7 @@ export default {
             this.addSceneEvent()
             this.$gsap.ticker.add(this.setPos)
             // ハンバーガーメニューを操作可能にする
-            this.$store.commit('hambergerMenu/enable')
+            this.enableMenu()
             // タッチはできるようにする
             window.removeEventListener('touchstart', preEventTouch, {
               passive: false,
@@ -250,7 +252,7 @@ export default {
       // ホイールイベント不可、デフォルトの操作不可時間より長くしておく
       this.disable(3000)
       // ハンバーガーメニューを操作不能にする
-      this.$store.commit('hambergerMenu/disable')
+      this.disableMenu()
       // ピックアップを出たことを知らせる
       this.$store.commit('indexPickup/leave')
       // シーン用のイベントを削除する
@@ -272,10 +274,8 @@ export default {
         this.unlockTouchScroll()
         // 慣性スクロール有効
         this.$asscroll.enable()
-        setTimeout(() => {
-          // ハンバーガーメニューを操作可能にする
-          this.$store.commit('hambergerMenu/enable')
-        }, 500)
+        // ハンバーガーメニューを操作可能にする
+        this.enableMenu(500)
         // 上から侵入する監視を加える
         this.$gsap.ticker.add(this.pickupToTopEnterScroll)
         // デフォルトのイベントを戻す
@@ -289,14 +289,14 @@ export default {
         duration: this.scrollDuartion,
         ease: this.$EASING.transform,
         onUpdate: () => {
-          this.$asscroll.scrollTo(this.scroll.value)
+          this.scrollPageTo(this.scroll.value)
           // イージングの終わりは動きがほとんどなく、見た目にはもう止まっているので、
           // 残りが1px未満になったらその場で終わらせて、すぐにスクロールできるようにする
           // (以前はアニメーションの終わりからさらに0.2s待っていて、コンテンツが止まって見えてからもスクロールできない時間が長かった)
           if (Math.abs(target - this.scroll.value) < 1) {
             this.pickupToTopLeaveScrollAnimation.kill()
             this.scroll.value = target
-            this.$asscroll.scrollTo(target)
+            this.scrollPageTo(target)
             release()
           }
         },
@@ -346,7 +346,7 @@ export default {
         // ホイールイベント不可、デフォルトの操作不可時間より長くしておく
         this.disable(1700)
         // 既存の処理とバッティングするので、ハンバーガーメニューを操作不能にしておく
-        this.$store.commit('hambergerMenu/disable')
+        this.disableMenu()
         // ピックアップに入ったことを知らせる
         this.$store.commit('indexPickup/enter')
         this.$store.commit('indexPickup/sceneAnimationState', true)
@@ -360,7 +360,7 @@ export default {
           duration: this.scrollDuartion,
           ease: this.$EASING.transform,
           onUpdate: () => {
-            this.$asscroll.scrollTo(this.scroll.value)
+            this.scrollPageTo(this.scroll.value)
           },
           onComplete: () => {
             // タッチデバイスの時、背景固定
@@ -372,10 +372,8 @@ export default {
             // シーン用のイベントを付与する
             this.addSceneEvent()
             this.$gsap.ticker.add(this.setPos)
-            setTimeout(() => {
-              // ハンバーガーメニューを操作可能にする
-              this.$store.commit('hambergerMenu/enable')
-            }, 500)
+            // ハンバーガーメニューを操作可能にする
+            this.enableMenu(500)
             // タッチはできるようにする
             window.removeEventListener('touchstart', preEventTouch, {
               passive: false,
@@ -404,7 +402,7 @@ export default {
       // ホイールイベント不可、デフォルトの操作不可時間より長くしておく
       this.disable(3000)
       // ハンバーガーメニューを操作不能にする
-      this.$store.commit('hambergerMenu/disable')
+      this.disableMenu()
       // ピックアップを出たことを知らせる
       this.$store.commit('indexPickup/leave')
       // シーン用のイベントを削除する
@@ -431,7 +429,7 @@ export default {
         // デフォルトのイベントを戻す
         this.resetDefaultPreEvent()
         // ハンバーガーメニューを操作可能にする
-        this.$store.commit('hambergerMenu/enable')
+        this.enableMenu()
         // ピックアップを出たことを知らせる
         this.$store.commit('indexPickup/sceneAnimationState', false)
       }
@@ -441,14 +439,14 @@ export default {
         duration: this.scrollDuartion,
         ease: this.$EASING.transform,
         onUpdate: () => {
-          this.$asscroll.scrollTo(this.scroll.value)
+          this.scrollPageTo(this.scroll.value)
           // イージングの終わりは動きがほとんどなく、見た目にはもう止まっているので、
           // 残りが1px未満になったらその場で終わらせて、すぐにスクロールできるようにする
           // (以前はアニメーションの終わりからさらに0.2s待っていて、コンテンツが止まって見えてからもスクロールできない時間が長かった)
           if (Math.abs(target - this.scroll.value) < 1) {
             this.pickupToBottomLeaveScrollAnimation.kill()
             this.scroll.value = target
-            this.$asscroll.scrollTo(target)
+            this.scrollPageTo(target)
             release()
           }
         },
@@ -632,7 +630,7 @@ export default {
     setPos() {
       const pickupPos = this.$refs.Pickup.offsetTop
       this.scroll.value = pickupPos
-      this.$asscroll.scrollTo(this.scroll.value)
+      this.scrollPageTo(this.scroll.value)
     },
 
     /**
@@ -654,12 +652,44 @@ export default {
       // リサイズした時に位置を更新する
       // const pickupPos = this.$refs.Pickup.offsetTop
       // this.scroll.value = pickupPos
-      // this.$asscroll.scrollTo(this.scroll.value)
+      // this.scrollPageTo(this.scroll.value)
       // 背景固定の位置も更新
       // if (this.$SITECONFIG.isTouch)
       //   this.$backfaceScroll(false, this.scroll.value, 0)
 
       // if (this.$SITECONFIG.isTouch) this.$store.commit('indexPickup/setPickupPos', pickupPos)
+    },
+
+    /**
+     * ページをスクロールさせる
+     * タッチ端末(ネイティブスクロール)では、asscrollを止めている間はcurrentPosが更新されず、ピックアップに入る前の値のまま残る
+     * 出た後の最初のスクロールで一気に1000px近く進んだことになり、currentPosを使うループテキストなどが急に速く流れてしまうため、
+     * スクロールさせた位置にcurrentPosも合わせておく
+     */
+    scrollPageTo(value) {
+      this.$asscroll.scrollTo(value)
+      const controller = this.$asscroll.controller
+      if (controller.nativeScroll) controller.currentPos = controller.targetPos
+    },
+
+    /**
+     * ハンバーガーメニューの操作不能/可能
+     * 有効にするのを遅らせている間に、ピックアップに入り直して無効にした時、
+     * 後から有効になってしまわないように、予約を取り消してから切り替える
+     */
+    disableMenu() {
+      if (this.menuEnableTimer) clearTimeout(this.menuEnableTimer)
+      this.$store.commit('hambergerMenu/disable')
+    },
+    enableMenu(delay = 0) {
+      if (this.menuEnableTimer) clearTimeout(this.menuEnableTimer)
+      if (!delay) {
+        this.$store.commit('hambergerMenu/enable')
+        return
+      }
+      this.menuEnableTimer = setTimeout(() => {
+        this.$store.commit('hambergerMenu/enable')
+      }, delay)
     },
 
     /**
