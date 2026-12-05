@@ -170,11 +170,11 @@ export default {
      */
     pickupToTopEnterScroll() {
       // ターゲットの領域を計算
-      this.scroll.value = this.$asscroll.targetPos
+      this.scroll.value = this.getPageScrollPos()
       const pickupPos = this.$refs.Pickup.offsetTop
       const pickupTopPos = pickupPos - window.innerHeight
 
-      if (this.$asscroll.targetPos > pickupTopPos) {
+      if (this.getPageScrollPos() > pickupTopPos) {
         if (this.$SITECONFIG.isMobile) this.$gsap.ticker.add(this.setHeight)
         if (this.pickupToTopLeaveScrollAnimation) this.pickupToTopLeaveScrollAnimation.kill()
         // 上から侵入する監視をストップ
@@ -327,11 +327,11 @@ export default {
      */
     pickupToBottomEnterScroll() {
       // ターゲットの領域を計算
-      this.scroll.value = this.$asscroll.targetPos
+      this.scroll.value = this.getPageScrollPos()
       const pickupPos = this.$refs.Pickup.offsetTop
       const pickupBottomPos = pickupPos + window.innerHeight
 
-      if (this.$asscroll.targetPos < pickupBottomPos) {
+      if (this.getPageScrollPos() < pickupBottomPos) {
         if (this.hambergerMenuState || this.hambergerMenuPickupState) return
         if (this.$SITECONFIG.isMobile) this.$gsap.ticker.add(this.setHeight)
         if (this.pickupToBottomLeaveScrollAnimation) this.pickupToBottomLeaveScrollAnimation.kill()
@@ -658,6 +658,17 @@ export default {
       //   this.$backfaceScroll(false, this.scroll.value, 0)
 
       // if (this.$SITECONFIG.isTouch) this.$store.commit('indexPickup/setPickupPos', pickupPos)
+    },
+
+    /**
+     * 今のスクロール位置
+     * タッチ端末(ネイティブスクロール)では、asscrollが止まっている間はtargetPosが更新されない
+     * (ブラウザの戻るでトップに来て、画像を読み込み終わるまでの間など)
+     * その間にピックアップを通り過ぎても気づけないので、スクロールしている要素から直接読む
+     */
+    getPageScrollPos() {
+      if (this.$asscroll.controller.nativeScroll) return this.$asscroll.containerElement.scrollTop
+      return this.$asscroll.targetPos
     },
 
     /**
