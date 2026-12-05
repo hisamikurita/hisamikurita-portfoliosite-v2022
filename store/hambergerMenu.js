@@ -31,6 +31,9 @@ export const mutations = {
   },
   close(state) {
     state.isOpen = false;
+    // メニューの外やメニュー内のリンクで閉じた時も、ピックアップ用のフラグを戻す
+    // (戻さないと、トップのピックアップに下から入れなくなる)
+    state.isPickup = false;
   },
   pickupClose(state){
     state.isPickup = false;
