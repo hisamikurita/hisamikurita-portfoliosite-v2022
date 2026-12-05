@@ -15,6 +15,7 @@
         :shadow-color="currentProject.siteColor.shadowColor"
         :color="currentProject.siteColor.allTextColor"
         :external-link="currentProject.siteLink"
+        :site-closed="isSiteClosed"
         :xspeed="0.04"
         :yspeed="0.04"
       />
@@ -23,6 +24,12 @@
 </template>
 
 <script>
+/**
+ * サイトの公開が終わっている作品のID
+ * 作ったサイトがリニューアルなどで残っていない作品は、VISIT SITE を押せないようにする
+ */
+const CLOSED_SITE_IDS = ['basta', 'mtrust']
+
 export default {
   props: {
     currentProject: {
@@ -41,6 +48,9 @@ export default {
   computed: {
     hambergerMenuState: function () {
       return this.$store.getters['hambergerMenu/state']
+    },
+    isSiteClosed() {
+      return CLOSED_SITE_IDS.includes(this.currentProject.id)
     },
   },
 

@@ -1,7 +1,13 @@
 <template>
   <div class="card-article">
     <span class="card-shadow" :style="`box-shadow: 0 30px 60px 0 ${shadowColor};`"></span>
-    <a :href="externalLink" target="_blank" rel="noopener" class="card-link">
+    <!-- サイトの公開が終わっている時はリンクにしない -->
+    <component
+      :is="siteClosed ? 'span' : 'a'"
+      v-bind="siteClosed ? { 'aria-disabled': 'true' } : { href: externalLink, target: '_blank', rel: 'noopener' }"
+      class="card-link"
+      :class="{ 'is-closed': siteClosed }"
+    >
       <span class="card-inner">
         <span class="card-title-wrapper-01">
           <span class="card-title-wrapper-01-block"> ・ </span>
@@ -15,7 +21,9 @@
           <span class="sp-only"> VISIT SITE </span>
         </span>
       </span>
-    </a>
+    </component>
+    <!-- サイトの公開が終わっている時に、カードの上に薄く黒をかける -->
+    <span v-if="siteClosed" class="card-closed-cover"></span>
   </div>
 </template>
 
@@ -24,6 +32,7 @@ export default {
   /**
    * shadowColor : 影の色
    * externalLink : 外部リンク
+   * siteClosed : サイトの公開が終わっているか。true の時はリンクにせず、薄く黒をかける
    * state : テキストアニメーションの状態を変更するprops
    */
   props: {
@@ -34,6 +43,10 @@ export default {
     externalLink: {
       type: String,
       default: '',
+    },
+    siteClosed: {
+      type: Boolean,
+      default: false,
     },
     state: {
       type: String,
@@ -107,6 +120,18 @@ export default {
   width: 100%;
   font-size: 50px;
   font-family: $sixcaps;
+}
+
+.card-closed-cover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.4);
+  border-radius: 7px;
+  // カードのドラッグはそのままできるように、マウスの操作は下のカードに通す
+  pointer-events: none;
 }
 
 .card-shadow {
