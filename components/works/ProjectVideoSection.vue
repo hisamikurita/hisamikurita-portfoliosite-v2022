@@ -85,6 +85,8 @@ export default {
           if (entry.isIntersecting) {
             setTimeout(() => {
               this.isTextSegmentState = 'center'
+              // 0.3sの間にページを離れていたら何もしない
+              if (!this.iObserverTextSegment) return
               this.iObserverTextSegment.unobserve(this.observe)
             }, 300)
           }

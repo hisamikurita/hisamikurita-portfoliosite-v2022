@@ -143,6 +143,8 @@ export default {
     // ピックアップの作品ページへの遷移以外(メニューやブラウザの戻るなど)では、パーティクルとメタボールをここで消す
     // 作品ページへの遷移の時は、遷移のアニメーションに使うので作品ページ側で消す
     if (!this.$store.getters['indexPickup/transition']) this.$store.commit('indexPickup/sceneAnimationState', false)
+    // ピックアップに入る/出る途中で離れた時、メニューを操作不能にしたままにならないようにする
+    this.enableMenu()
 
     this.$store.commit('hambergerMenu/pickupClose')
     this.$store.commit('indexPickup/leave')
@@ -186,7 +188,7 @@ export default {
         // ホイールイベント不可、デフォルトの操作不可時間より長くしておく
         this.disable(1700)
         // 既存の処理とバッティングするので、ハンバーガーメニューを操作不能にしておく
-        this.$store.commit('hambergerMenu/disable')
+        this.disableMenu()
         // ピックアップに入ったことを知らせる
         this.$store.commit('indexPickup/enter')
         this.$store.commit('indexPickup/sceneAnimationState', true)
@@ -211,7 +213,7 @@ export default {
             this.addSceneEvent()
             this.$gsap.ticker.add(this.setPos)
             // ハンバーガーメニューを操作可能にする
-            this.$store.commit('hambergerMenu/enable')
+            this.enableMenu()
             // タッチはできるようにする
             window.removeEventListener('touchstart', preEventTouch, {
               passive: false,
@@ -250,7 +252,7 @@ export default {
       // ホイールイベント不可、デフォルトの操作不可時間より長くしておく
       this.disable(3000)
       // ハンバーガーメニューを操作不能にする
-      this.$store.commit('hambergerMenu/disable')
+      this.disableMenu()
       // ピックアップを出たことを知らせる
       this.$store.commit('indexPickup/leave')
       // シーン用のイベントを削除する
@@ -272,10 +274,8 @@ export default {
         this.unlockTouchScroll()
         // 慣性スクロール有効
         this.$asscroll.enable()
-        setTimeout(() => {
-          // ハンバーガーメニューを操作可能にする
-          this.$store.commit('hambergerMenu/enable')
-        }, 500)
+        // ハンバーガーメニューを操作可能にする
+        this.enableMenu(500)
         // 上から侵入する監視を加える
         this.$gsap.ticker.add(this.pickupToTopEnterScroll)
         // デフォルトのイベントを戻す
@@ -346,7 +346,7 @@ export default {
         // ホイールイベント不可、デフォルトの操作不可時間より長くしておく
         this.disable(1700)
         // 既存の処理とバッティングするので、ハンバーガーメニューを操作不能にしておく
-        this.$store.commit('hambergerMenu/disable')
+        this.disableMenu()
         // ピックアップに入ったことを知らせる
         this.$store.commit('indexPickup/enter')
         this.$store.commit('indexPickup/sceneAnimationState', true)
@@ -372,10 +372,8 @@ export default {
             // シーン用のイベントを付与する
             this.addSceneEvent()
             this.$gsap.ticker.add(this.setPos)
-            setTimeout(() => {
-              // ハンバーガーメニューを操作可能にする
-              this.$store.commit('hambergerMenu/enable')
-            }, 500)
+            // ハンバーガーメニューを操作可能にする
+            this.enableMenu(500)
             // タッチはできるようにする
             window.removeEventListener('touchstart', preEventTouch, {
               passive: false,
@@ -404,7 +402,7 @@ export default {
       // ホイールイベント不可、デフォルトの操作不可時間より長くしておく
       this.disable(3000)
       // ハンバーガーメニューを操作不能にする
-      this.$store.commit('hambergerMenu/disable')
+      this.disableMenu()
       // ピックアップを出たことを知らせる
       this.$store.commit('indexPickup/leave')
       // シーン用のイベントを削除する
@@ -431,7 +429,7 @@ export default {
         // デフォルトのイベントを戻す
         this.resetDefaultPreEvent()
         // ハンバーガーメニューを操作可能にする
-        this.$store.commit('hambergerMenu/enable')
+        this.enableMenu()
         // ピックアップを出たことを知らせる
         this.$store.commit('indexPickup/sceneAnimationState', false)
       }
@@ -660,6 +658,26 @@ export default {
       //   this.$backfaceScroll(false, this.scroll.value, 0)
 
       // if (this.$SITECONFIG.isTouch) this.$store.commit('indexPickup/setPickupPos', pickupPos)
+    },
+
+    /**
+     * ハンバーガーメニューの操作不能/可能
+     * 有効にするのを遅らせている間に、ピックアップに入り直して無効にした時、
+     * 後から有効になってしまわないように、予約を取り消してから切り替える
+     */
+    disableMenu() {
+      if (this.menuEnableTimer) clearTimeout(this.menuEnableTimer)
+      this.$store.commit('hambergerMenu/disable')
+    },
+    enableMenu(delay = 0) {
+      if (this.menuEnableTimer) clearTimeout(this.menuEnableTimer)
+      if (!delay) {
+        this.$store.commit('hambergerMenu/enable')
+        return
+      }
+      this.menuEnableTimer = setTimeout(() => {
+        this.$store.commit('hambergerMenu/enable')
+      }, delay)
     },
 
     /**
