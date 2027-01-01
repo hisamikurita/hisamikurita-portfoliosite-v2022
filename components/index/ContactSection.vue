@@ -133,11 +133,18 @@ export default {
   computed: {
     personalContactInfo() {
       const { list01, list02, list03 } = this.contactData[0]
-      return [list01, list02, list03].map(({ link, text }) => ({
-        // 本人のTwitter/XプロフィールURLのみ更新する（他のSNSはCMSの値を使用）
-        link: /^https?:\/\/(?:www\.|mobile\.)?(?:twitter\.com|x\.com)(?:\/|$)/i.test(link) ? 'https://x.com/kurichans_1996' : link,
-        text,
-      }))
+      return [list01, list02, list03].map(({ link, text }) => {
+        // 本人のTwitter/XプロフィールURLと表示名のみ更新する（他のSNSはCMSの値を使用）
+        const isTwitter = /^https?:\/\/(?:www\.|mobile\.)?(?:twitter\.com|x\.com)(?:\/|$)/i.test(link)
+        if (!isTwitter) return { link, text }
+
+        const handle = '@kurichans_1996'
+        const label = text || ''
+        return {
+          link: 'https://x.com/kurichans_1996',
+          text: /@[a-zA-Z0-9_]+/.test(label) ? label.replace(/@[a-zA-Z0-9_]+/, handle) : [label, handle].filter(Boolean).join(' '),
+        }
+      })
     },
   },
 
