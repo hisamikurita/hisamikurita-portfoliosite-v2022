@@ -93,20 +93,7 @@
             <AppCard
               :component-name="'contact'"
               :name="['・', 'CODED BY', '(HISAMI KURITA)']"
-              :info="[
-                {
-                  link: contactData[0].list01.link,
-                  text: contactData[0].list01.text,
-                },
-                {
-                  link: contactData[0].list02.link,
-                  text: contactData[0].list02.text,
-                },
-                {
-                  link: contactData[0].list03.link,
-                  text: contactData[0].list03.text,
-                },
-              ]"
+              :info="personalContactInfo"
               :title="{
                 text: contactData[0].mainTitle.title,
                 link: contactData[0].mainTitle.link,
@@ -141,6 +128,17 @@ export default {
       isTextSegmentState: '',
       isCircleBgState: '',
     }
+  },
+
+  computed: {
+    personalContactInfo() {
+      const { list01, list02, list03 } = this.contactData[0]
+      return [list01, list02, list03].map(({ link, text }) => ({
+        // 本人のTwitter/XプロフィールURLのみ更新する（他のSNSはCMSの値を使用）
+        link: /^https?:\/\/(?:www\.|mobile\.)?(?:twitter\.com|x\.com)(?:\/|$)/i.test(link) ? 'https://x.com/kurichans_1996' : link,
+        text,
+      }))
+    },
   },
 
   mounted() {
