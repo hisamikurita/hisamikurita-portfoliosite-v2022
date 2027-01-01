@@ -272,14 +272,18 @@ export default {
      */
     isOverScrollbar(e) {
       const target = e.target
-      if (!target || !target.getBoundingClientRect || target === document.documentElement) return false
+      if (!(target instanceof HTMLElement) || target === document.documentElement) return false
       const style = getComputedStyle(target)
+      // インラインリンク等はclientWidth/Heightが0になるため、overflowも確認する
+      const canScrollX = style.overflowX === 'scroll' || (style.overflowX === 'auto' && target.scrollWidth > target.clientWidth)
+      const canScrollY = style.overflowY === 'scroll' || (style.overflowY === 'auto' && target.scrollHeight > target.clientHeight)
+      if (!canScrollX && !canScrollY) return false
+
       const borderX = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth)
       const borderY = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth)
-      const scrollbarX = target.offsetWidth - target.clientWidth - borderX
-      const scrollbarY = target.offsetHeight - target.clientHeight - borderY
-      if (scrollbarX <= 0 && scrollbarY <= 0) return false
-      return (scrollbarX > 0 && e.offsetX >= target.clientWidth) || (scrollbarY > 0 && e.offsetY >= target.clientHeight)
+      const scrollbarWidth = target.offsetWidth - target.clientWidth - borderX
+      const scrollbarHeight = target.offsetHeight - target.clientHeight - borderY
+      return (canScrollY && scrollbarWidth > 1 && e.offsetX >= target.clientWidth) || (canScrollX && scrollbarHeight > 1 && e.offsetY >= target.clientHeight)
     },
   },
 }
