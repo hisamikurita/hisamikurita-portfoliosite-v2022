@@ -138,7 +138,7 @@ export default {
         const isTwitter = /^https?:\/\/(?:www\.|mobile\.)?(?:twitter\.com|x\.com)(?:\/|$)/i.test(link)
         if (!isTwitter) return { link, text }
 
-        const handle = '@kurichans_1996'
+        const handle = '@KURICHANS_1996'
         const label = text || ''
         return {
           link: 'https://x.com/kurichans_1996',
